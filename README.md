@@ -9,9 +9,13 @@ A python script that was mdae to generate covers for ao3 epubs. Though it should
 <img src="example-cover/example-cover.png">
 
 ## Usage
-```add.py "/path/to/file.epub"```
+```
+add.py "/path/to/file.epub"
+```
 will replace the epub with an epub that has the generated cover injected into its metadata
-```add.py --cover "path/to/cover.jpg"```
+```
+add.py --cover "path/to/cover.jpg"
+```
 will replace the epub with an epub that has `cover.jpg` injected into its metadata
 ```
 add.py [-h] [--cover COVER] path
@@ -27,3 +31,5 @@ options:
 ## Known Issues
 - The `fandom_colors` logic is flawed. Specifiying which fandom is which color using the json might not always work.
 - Authors with especially long names overflow
+
+i'll fix them later
