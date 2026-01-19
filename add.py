@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageColor
 import ebooklib
 from ebooklib import epub
 
-# --- CONFIGURATION ---
+# --- CONFIG ---
 COLOR_DB_FILE = "fandom_colors.json"
 COVER_SIZE = (1000, 1500)
 MARGIN = 50 
@@ -39,13 +39,13 @@ class CoverGenerator:
         """Returns a slightly darker version of the hex color (clamped to avoid pitch black)."""
         rgb = ImageColor.getrgb(hex_color)
         h, l, s = colorsys.rgb_to_hls(rgb[0]/255.0, rgb[1]/255.0, rgb[2]/255.0)
-        # Apply subtler darkening
+        # apply darkening
         l = max(0.1, l - factor)
         r, g, b = colorsys.hls_to_rgb(h, l, s)
         return '#{:02x}{:02x}{:02x}'.format(int(r*255), int(g*255), int(b*255))
 
     def get_colors(self, subjects):
-        # AO3 Metadata: [0] Rating, [1] Category, [2] Fandom
+        # metadata
         primary_fandom = subjects[2] if len(subjects) > 2 else "Unknown"
         
         if primary_fandom in self.colors:
@@ -54,7 +54,6 @@ class CoverGenerator:
             print(f"  - Fandom '{primary_fandom}' not in DB. Generating new color...")
             hash_val = int(hashlib.md5(primary_fandom.encode('utf-8')).hexdigest(), 16)
             hue = hash_val % 360
-            # Higher lightness (0.50) and saturation (0.50) for a cleaner look
             h, l, s = hue / 360.0, 0.50, 0.50
             r, g, b = colorsys.hls_to_rgb(h, l, s)
             top_color = '#{:02x}{:02x}{:02x}'.format(int(r*255), int(g*255), int(b*255))
@@ -87,13 +86,13 @@ class CoverGenerator:
     def create_cover(self, title, author, subjects, output_path):
         color_top, color_bottom = self.get_colors(subjects)
 
-        # 1. Background and Border
+        # bg and border
         img = self._draw_gradient(color_top, color_bottom)
         draw = ImageDraw.Draw(img)
         draw.rectangle([MARGIN, MARGIN, COVER_SIZE[0]-MARGIN, COVER_SIZE[1]-MARGIN], 
                        outline="white", width=BORDER_THICKNESS)
 
-        # 2. Fonts
+        # fonts
         font_paths = ["C:/Windows/Fonts/Georgia.ttf", "arial.ttf", "DejaVuSans.ttf", "/Library/Fonts/Arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
         f_title, f_author = None, None
         for p in font_paths:
@@ -106,11 +105,11 @@ class CoverGenerator:
         f_title = f_title or ImageFont.load_default()
         f_author = f_author or ImageFont.load_default()
 
-        # 3. Title (Wrapped and placed above center)
+        # title
         max_w = COVER_SIZE[0] - (MARGIN * 4)
         wrapped_lines = self._wrap_text(title, f_title, max_w, draw)
         
-        # Calculate heights for positioning
+        # calculate heights
         line_data = []
         for line in wrapped_lines:
             bbox = draw.textbbox((0, 0), line, font=f_title)
@@ -118,21 +117,21 @@ class CoverGenerator:
         
         total_h = sum(d['h'] for d in line_data) + (25 * (len(wrapped_lines)-1))
         
-        # Start at 40% height for "above center" look
+        # title position
         current_y = (COVER_SIZE[1] * 0.48) - (total_h / 2)
 
         for d in line_data:
             draw.text(((COVER_SIZE[0]-d['w'])/2, current_y), d['text'], font=f_title, fill="white")
             current_y += d['h'] + 25
 
-        # 4. Author (80% opacity)
+        # author
         overlay = Image.new("RGBA", COVER_SIZE, (0, 0, 0, 0))
         odraw = ImageDraw.Draw(overlay)
         author_text = f"by {author}"
         abbox = odraw.textbbox((0, 0), author_text, font=f_author)
         aw = abbox[2] - abbox[0]
         
-        # Positioned near bottom margin
+        # author position
         odraw.text(((COVER_SIZE[0]-aw)/2, COVER_SIZE[1] - MARGIN - 180), 
                    author_text, font=f_author, fill=(255, 255, 255, 204))
         
